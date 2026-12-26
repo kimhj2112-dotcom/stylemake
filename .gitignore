@@ -1,0 +1,8 @@
+# PC에만 있는 것 — 옷 사진 · 설정(iCal 주소) · 결과는 올리지 않는다
+data/
+.env
+.venv/
+node_modules/
+logs/
+__pycache__/
+*.pyc

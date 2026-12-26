@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stylemake — 내 옷장</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>stylemake</h1>
+  <nav id="tabs">
+    <button data-tab="today" class="on">오늘</button>
+    <button data-tab="closet">옷장</button>
+    <button data-tab="missing">없는 옷</button>
+    <button data-tab="hair">헤어</button>
+    <button data-tab="products">상품</button>
+    <button data-tab="settings">설정</button>
+  </nav>
+</header>
+
+<main>
+  <section id="today" class="tab on">
+    <div class="bar">
+      <h2>오늘의 스타일</h2>
+      <button id="make-plan" class="primary">지금 다시 짜기</button>
+    </div>
+    <p class="hint" id="morning-hint"></p>
+    <div id="plan"></div>
+  </section>
+
+  <section id="closet" class="tab">
+    <div class="bar">
+      <h2>내 옷장 <span id="count" class="muted"></span></h2>
+      <label class="primary file">사진 올리기<input id="upload" type="file" accept="image/*" multiple hidden></label>
+    </div>
+    <div id="drop" class="drop">여기에 옷 사진을 끌어다 놓아도 돼요 · <label><input id="autotag" type="checkbox" checked> 올리면 AI가 태그 달기</label></div>
+    <div class="filters">
+      <select id="f-cat"><option value="">모든 종류</option></select>
+      <select id="f-season"><option value="">모든 계절</option></select>
+      <input id="f-text" placeholder="이름 · 색 찾기">
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="missing" class="tab">
+    <div class="bar"><h2>내게 없는 옷 추천</h2></div>
+    <div class="ask"><input id="missing-wish" placeholder="원하는 것 (예: 출근용, 미니멀, 10만원 이하)"><button class="primary" data-job="missing">추천 받기</button></div>
+    <div id="missing-out"></div>
+  </section>
+
+  <section id="hair" class="tab">
+    <div class="bar"><h2>헤어스타일 추천</h2></div>
+    <p class="hint">얼굴형 · 머리 길이 · 모질은 「설정 → 내 프로필」에 적어 두면 더 잘 맞춰요.</p>
+    <div class="ask"><input id="hair-wish" placeholder="원하는 것 (예: 손질 쉬운, 단발로 자르고 싶음)"><button class="primary" data-job="hair">추천 받기</button></div>
+    <div id="hair-out"></div>
+  </section>
+
+  <section id="products" class="tab">
+    <div class="bar"><h2>화장품 · 향수 추천</h2></div>
+    <div class="ask">
+      <select id="prod-kind"><option>스킨케어</option><option>메이크업</option><option>향수</option><option>헤어</option><option>바디</option></select>
+      <input id="prod-query" placeholder="찾는 것 (예: 건성용 수분크림, 여름 향수)">
+      <button class="primary" data-job="products">쿠팡 · 네이버쇼핑에서 찾기</button>
+    </div>
+    <p class="hint">구매 · 결제는 하지 않아요. 링크를 눌러 직접 보고 고르세요.</p>
+    <div id="products-out"></div>
+  </section>
+
+  <section id="settings" class="tab">
+    <h2>설정</h2>
+    <form id="set-form">
+      <fieldset><legend>날씨 · 일정 · 알림</legend>
+        <label>도시 <input name="city" placeholder="서울"></label>
+        <label>아침 알림 시각 <input name="notify_time" type="time"></label>
+        <label class="wide">구글 캘린더 비공개 iCal 주소 <input name="ics_url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"></label>
+        <p class="hint wide">구글 캘린더 → 설정 → 내 캘린더 → 「비공개 주소(iCal 형식)」. 비워 두면 Claude의 구글 캘린더 MCP로 읽어요. 이 주소는 이 PC의 data/에만 저장돼요.</p>
+        <label class="check"><input name="calendar_via_claude" type="checkbox"> iCal 주소가 없으면 Claude(구글 캘린더 MCP)로 일정 읽기</label>
+      </fieldset>
+      <fieldset><legend>AI 순서 (위에서부터 시도)</legend>
+        <div id="ai-order"></div>
+        <p class="hint wide" id="ai-status"></p>
+      </fieldset>
+      <fieldset><legend>내 프로필</legend>
+        <label>성별 <input name="p.gender"></label>
+        <label>나이대 <input name="p.age" placeholder="30대"></label>
+        <label>키 <input name="p.height" placeholder="170"></label>
+        <label>체형 <input name="p.body" placeholder="보통, 어깨 넓음"></label>
+        <label>얼굴형 <select name="p.face_shape"><option></option><option>계란형</option><option>둥근형</option><option>긴형</option><option>각진형</option><option>역삼각형</option></select></label>
+        <label>머리 길이 <input name="p.hair_length" placeholder="숏 · 단발 · 중단발 · 긴머리"></label>
+        <label>모질 <input name="p.hair_type" placeholder="직모 · 곱슬 · 숱 많음"></label>
+        <label>피부 타입 <input name="p.skin_type" placeholder="건성 · 지성 · 복합성 · 민감성"></label>
+        <label>피부 톤 <input name="p.skin_tone" placeholder="웜톤 · 쿨톤"></label>
+        <label class="wide">좋아하는 스타일 <input name="p.likes" placeholder="미니멀, 무채색"></label>
+        <label class="wide">피하는 것 <input name="p.dislikes" placeholder="너무 붙는 옷"></label>
+      </fieldset>
+      <button class="primary">저장</button> <span id="set-msg" class="muted"></span>
+    </form>
+  </section>
+</main>
+
+<dialog id="edit">
+  <form method="dialog" id="edit-form">
+    <img id="edit-img" alt="">
+    <label>이름 <input name="name"></label>
+    <label>종류 <select name="category"></select></label>
+    <label>색 <input name="color"></label>
+    <div><b>계절</b> <span id="edit-season"></span></div>
+    <div><b>스타일</b> <span id="edit-style"></span></div>
+    <label>메모 <input name="note"></label>
+    <p class="muted" id="edit-meta"></p>
+    <div class="row">
+      <button value="save" class="primary">저장</button>
+      <button value="tag" type="button" id="edit-tag">AI 태그</button>
+      <button value="cancel">닫기</button>
+      <button value="delete" type="button" id="edit-del" class="danger">지우기</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
