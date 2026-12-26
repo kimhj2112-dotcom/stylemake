@@ -169,7 +169,7 @@ def products(kind="스킨케어", query=""):
     if listing:
         base += "\n\n네이버쇼핑 검색 결과(이 중에서 골라도 됨):\n" + json.dumps(listing, ensure_ascii=False)
     claude_prompt = (
-        "크롬(Claude in Chrome)의 새 탭에서 쿠팡(https://www.coupang.com)과 네이버쇼핑(https://search.shopping.naver.com)에서 "
+        "새 탭에서 쿠팡(https://www.coupang.com)과 네이버쇼핑(https://search.shopping.naver.com)에서 "
         f"'{want}'를 검색해 실제로 파는 상품을 보고 골라 줘. 평점 · 리뷰 수 · 가격을 보고, 상품 주소(url)는 실제 페이지 주소로. "
         "탭은 끝나면 닫아.\n\n" + base)
     out, via, more = ai.run(_order(), what="상품 추천", prompt=base, schema=PROD_SCHEMA, claude_prompt=claude_prompt,

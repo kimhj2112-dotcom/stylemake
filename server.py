@@ -132,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
                     "settings": store.settings(), "items": store.items(), "categories": store.CATEGORIES,
                     "seasons": store.SEASONS, "styles": store.STYLES, "results": store.results(),
                     "today": store.plan(time.strftime("%Y-%m-%d")), "morning": morning.state,
-                    "ai": {"claude": ai.claude_available(), "free_key": gate.free_key_set(), "model": ai.GEMINI_MODEL,
+                    "ai": {"claude": ai.claude_available(), "browser": ai.BROWSER_NAME, "free_key": gate.free_key_set(), "model": ai.GEMINI_MODEL,
                            "naver_api": bool(os.environ.get("NAVER_CLIENT_ID") and os.environ.get("NAVER_CLIENT_SECRET")),
                            "ntfy": bool(os.environ.get("NTFY_TOPIC"))},
                 })

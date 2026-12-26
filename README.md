@@ -26,8 +26,10 @@ python server.py --no-browser
 
 설정의 「AI 순서」대로 시도하고, 다 안 되면 AI 없는 기본 규칙으로 끝까지 답한다.
 
-1. **Claude** — `claude -p`를 따로 띄운다. 사용자의 MCP(구글 캘린더)와 Claude in Chrome을 쓴다:
-   크롬에서 gemini.google.com(무료 웹)에 묻기 · 쿠팡/네이버쇼핑 검색 · 옷 사진 직접 보기.
+1. **Claude** — `claude -p`를 따로 띄운다. 연결된 MCP(구글 캘린더)가 있으면 MCP로, 없으면 로그인된 브라우저를 조작한다:
+   gemini.google.com(무료 웹)에 묻기 · 쿠팡/네이버쇼핑 검색. 옷 사진은 Claude가 직접 본다.
+   - 브라우저는 PC마다 다르다 (`os.name`으로 나눔): **윈도우 노트북 → ego 브라우저**(`ego-browser` CLI, Bash에서 그 명령만 허용),
+     **리눅스 PC → Claude in Chrome**. `AGENT_BROWSER=ego|chrome`으로 바꿀 수 있다.
 2. **제미나이 API** — `gemini_gate.py`를 거친다. 무료 키(`set-free-gemini-key`)가 없으면 승인 없이는 부르지 않고 다음으로 넘어간다.
    flash 계열만 쓰고, 429 · 403 · 결제 오류가 나면 다른 모델로 바꾸지 않는다.
 3. **기본 규칙** — `core/rules.py` (기온대별 코디, 캡슐 옷장, 얼굴형별 헤어, 기본 품목 + 검색 링크).
@@ -48,6 +50,7 @@ python server.py --no-browser
 |---|---|
 | `STYLEMAKE_PORT` · `STYLEMAKE_HOST` | 기본 8851 · 127.0.0.1 |
 | `STYLEMAKE_DATA` | 데이터 폴더 |
+| `AGENT_BROWSER` | `ego`(윈도우 기본) · `chrome`(리눅스 기본) |
 | `NAVER_CLIENT_ID` · `NAVER_CLIENT_SECRET` | 네이버 검색 API(무료) — 넣으면 상품 목록을 바로 보여준다 |
 | `NTFY_TOPIC` | ntfy.sh로 폰 푸시(바깥 서비스, 기본은 끔) |
 | `STYLEMAKE_GEMINI_MODEL` | 기본 `gemini-2.5-flash` (flash 계열만 받는다) |

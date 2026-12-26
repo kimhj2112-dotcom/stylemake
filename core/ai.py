@@ -1,8 +1,10 @@
 """AI 경로 — 무료 규칙(whatareaidoing/gemini-free-rules.md) 순서대로 시도한다.
 
   claude      Claude Code(`claude -p`)를 따로 띄운다. 이 Claude는 사용자의 MCP(구글 캘린더 등)와
-              Claude in Chrome을 쓸 수 있다 → 크롬에서 gemini.google.com(무료 웹)에 물어보거나,
+              로그인된 브라우저를 쓴다 → gemini.google.com(무료 웹)에 물어보거나,
               쇼핑 사이트를 검색하거나, 옷 사진을 직접 본다. (사용자의 Claude 구독으로 돈다)
+              브라우저는 PC마다 다르다 — 윈도우 노트북: ego 브라우저(`ego-browser` CLI),
+              리눅스 PC: Claude in Chrome. 환경변수 AGENT_BROWSER=ego|chrome 으로 바꿀 수 있다.
   gemini_api  제미나이 API. 반드시 gemini_gate 를 거친다 — 무료 키가 없으면 승인 없이는 멈춘다.
               모델은 flash 계열만 쓴다.
   rules       AI 없이 이 사이트 안의 규칙(core/rules.py)으로.
@@ -27,6 +29,9 @@ import gemini_gate as gate  # noqa: E402
 PROJECT = "stylemake"
 GEMINI_MODEL = os.environ.get("STYLEMAKE_GEMINI_MODEL", "gemini-2.5-flash")
 CLAUDE_TIMEOUT = int(os.environ.get("STYLEMAKE_CLAUDE_TIMEOUT", "600"))
+# 윈도우 노트북은 ego 브라우저, 리눅스 PC는 Claude in Chrome (makeshort 와 같은 나눔)
+BROWSER = os.environ.get("AGENT_BROWSER") or ("ego" if os.name == "nt" else "chrome")
+BROWSER_NAME = {"ego": "ego 브라우저", "chrome": "Claude in Chrome"}.get(BROWSER, BROWSER)
 
 NO_PAY = ("절대 하지 말 것: 구매 · 장바구니 담기 · 결제 · 구독 · 유료 플랜 업그레이드 · 로그인 정보 입력 · 글 올리기. "
           "무료 사용량이 끝났다는 화면이나 결제 · 업그레이드 권유가 뜨면 누르지 말고 그 단계는 건너뛴다. "
@@ -90,23 +95,42 @@ def parse_json(text):
         raise Skip("AI 답의 JSON을 읽지 못했어요.")
 
 
-# ---------- Claude Code (MCP · Claude in Chrome) ----------
+# ---------- Claude Code (MCP · 브라우저) ----------
+
+def browser_intro():
+    """Claude에게 줄 「브라우저 쓰는 법」 첫 줄 — 이 PC 쪽만."""
+    if BROWSER == "ego":
+        return ("브라우저는 사용자가 로그인해 둔 **ego 브라우저**를 쓴다. 먼저 `ego-browser skill` 을 실행해 사용법을 읽고, "
+                "작업 공간(taskSpace) 하나를 새로 열어 그 안에서만 탭을 연다. 사용자의 다른 탭 · 작업 공간은 건드리지 않는다. "
+                "Claude in Chrome 은 쓰지 않는다. 끝나면 연 탭을 닫는다.")
+    return ("브라우저는 **Claude in Chrome**(사용자의 로그인된 크롬, `mcp__claude-in-chrome__*` 도구)을 쓴다. "
+            "`tabs_context_mcp`(createIfEmpty) 다음 `tabs_create_mcp` 로 새 탭을 열어 그 탭에서만 일하고, "
+            "글은 `get_page_text` 로 읽는다. 사용자의 다른 탭은 건드리지 않는다. ego-browser 는 쓰지 않는다. 끝나면 연 탭을 닫는다.")
 
 def claude_available():
     return bool(shutil.which("claude"))
 
 
-def claude(prompt, schema, tools=(), chrome=False, files=None):
+def claude(prompt, schema, tools=(), browser=False, files=None):
     """claude -p 로 따로 도는 Claude에게 맡긴다. files: {이름: 바이트} — 임시 폴더에 두고 Read 로 읽힌다."""
     exe = shutil.which("claude")
     if not exe:
         raise Skip("Claude Code CLI(claude)가 없어요.")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_", "PASEO_"))}
     allowed = list(tools) + (["Read"] if files else [])
-    if chrome:
+    use_chrome = browser and BROWSER == "chrome"
+    if use_chrome:
         allowed.append("mcp__claude-in-chrome")
+    elif browser and BROWSER == "ego":
+        if not shutil.which("ego-browser"):
+            raise Skip("ego 브라우저(ego-browser 명령)를 찾지 못했어요.")
+        # ego-browser 명령만 허용 (스크립트 파일은 임시 폴더에 Write 로 써서 넘긴다)
+        allowed += ["Bash(ego-browser:*)", "Write", "Read"]
+        prompt = browser_intro() + "\n\n" + prompt
+    if use_chrome:
+        prompt = browser_intro() + "\n\n" + prompt
     cmd = [exe, "-p", "--output-format", "json", "--json-schema", json.dumps(schema),
-           "--permission-mode", "dontAsk", "--chrome" if chrome else "--no-chrome"]
+           "--permission-mode", "dontAsk", "--chrome" if use_chrome else "--no-chrome"]
     if allowed:
         cmd += ["--allowedTools", ",".join(allowed)]
     with tempfile.TemporaryDirectory(prefix="stylemake-") as tmp:
@@ -133,7 +157,7 @@ def claude(prompt, schema, tools=(), chrome=False, files=None):
 
 # ---------- 순서대로 시도 ----------
 
-def run(order, *, what, prompt, schema, rules_fn, claude_prompt=None, claude_tools=(), chrome=True,
+def run(order, *, what, prompt, schema, rules_fn, claude_prompt=None, claude_tools=(), browser=True,
         image=None, search=False):
     """order 대로 시도하고 (결과, 쓴 경로, 건너뛴 이유들) 을 돌려준다. rules 는 언제나 마지막 안전망."""
     notes = []
@@ -145,12 +169,12 @@ def run(order, *, what, prompt, schema, rules_fn, claude_prompt=None, claude_too
             if way == "claude":
                 files = {"photo" + image[2]: image[0]} if image else None
                 cp = claude_prompt or (
-                    "크롬(Claude in Chrome)의 새 탭에서 https://gemini.google.com/app 을 열고 아래 질문을 그대로 "
+                    "새 탭에서 https://gemini.google.com/app 을 열고 아래 질문을 그대로 "
                     "제미나이에게 물어본 뒤, 제미나이의 답을 정해진 JSON 형식으로 옮겨 돌려줘. 제미나이 웹이 안 되면 "
                     "네가 직접 웹을 검색해서 답해. 탭은 끝나면 닫아.\n\n질문:\n" + prompt)
                 if files:
                     cp += "\n\n사진 파일: " + next(iter(files)) + " (Read 도구로 직접 봐)"
-                return claude(cp, schema, claude_tools, chrome=chrome and not image, files=files), "claude", notes
+                return claude(cp, schema, claude_tools, browser=browser and not image, files=files), "claude", notes
             if way == "gemini_api":
                 img = (image[0], image[1]) if image else None
                 return gemini_api(what, prompt + "\n\n반드시 JSON 하나로만 답해. 형식: " + json.dumps(schema, ensure_ascii=False),

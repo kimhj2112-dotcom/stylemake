@@ -13,7 +13,7 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 const safeUrl = (u) => /^https?:\/\//.test(u || "") ? u : null;
-const VIA = { claude: "Claude (크롬 · MCP)", gemini_api: "제미나이 무료 키", rules: "AI 없이 기본 규칙" };
+const VIA = { claude: "Claude (브라우저 · MCP)", gemini_api: "제미나이 무료 키", rules: "AI 없이 기본 규칙" };
 
 function toast(msg, ms = 3500) {
   const t = $("#toast"); t.textContent = msg; t.style.display = "block";
@@ -30,7 +30,7 @@ const post = (path, body) => api(path, { method: "POST", headers: { "Content-Typ
 
 async function runJob(kind, params, box, btn) {
   if (btn) btn.disabled = true;
-  if (box) box.replaceChildren(h("p", { class: "hint" }, h("span", { class: "spin" }), "만드는 중… (Claude가 크롬으로 찾으면 몇 분 걸려요)"));
+  if (box) box.replaceChildren(h("p", { class: "hint" }, h("span", { class: "spin" }), "만드는 중… (Claude가 브라우저로 찾으면 몇 분 걸려요)"));
   try {
     const job = await post(`/api/jobs/${kind}`, params);
     for (;;) {
@@ -210,7 +210,7 @@ document.querySelectorAll("[data-job]").forEach((b) => b.addEventListener("click
 }));
 
 // ---------- 설정 ----------
-const AI_NAMES = { claude: "Claude — 크롬의 제미나이 웹(무료) · 구글 캘린더 MCP · 쇼핑몰 검색", gemini_api: "제미나이 API — 무료 키만 (결제 관문을 거침)", rules: "AI 없이 기본 규칙" };
+const AI_NAMES = { claude: "Claude — 브라우저의 제미나이 웹(무료) · 구글 캘린더 MCP · 쇼핑몰 검색", gemini_api: "제미나이 API — 무료 키만 (결제 관문을 거침)", rules: "AI 없이 기본 규칙" };
 function renderSettings() {
   const s = S.settings, f = $("#set-form");
   f.city.value = s.city; f.notify_time.value = s.notify_time; f.ics_url.value = s.ics_url; f.calendar_via_claude.checked = s.calendar_via_claude;
@@ -224,7 +224,7 @@ function renderSettings() {
   draw();
   const a = S.ai;
   $("#ai-status").textContent = [
-    a.claude ? "Claude Code: 있음" : "Claude Code: 없음 (이 PC에 claude 명령이 없어요)",
+    a.claude ? `Claude Code: 있음 (브라우저: ${a.browser})` : "Claude Code: 없음 (이 PC에 claude 명령이 없어요)",
     a.free_key ? `제미나이 무료 키: 넣음 (${a.model})` : "제미나이 무료 키: 아직 안 넣음 → API는 결제 승인 없이는 쓰지 않아요 (whatareaidoing의 set-free-gemini-key로 넣기)",
     a.naver_api ? "네이버 검색 API: 있음" : "네이버 검색 API: 없음 (NAVER_CLIENT_ID · SECRET 넣으면 상품 목록을 바로 보여줘요)",
     a.ntfy ? "폰 푸시(ntfy): 켬" : "폰 푸시(ntfy): 끔 — 폰은 사이트를 열어 두면 브라우저 알림",
